@@ -10,8 +10,8 @@ from urllib.parse import urlparse, parse_qs
 
 from keri import help
 from keri import kering
-from keri.app import connecting
-from keri.app.cli.common import existing
+from keri.app import Organizer
+from keri.cli.common import existing
 
 from kept.core.authentication import CryptSigner
 from kept.essr.client import AsyncClient
@@ -102,7 +102,7 @@ async def launch(args):
             raise kering.ConfigurationError(
                 f"Identifier '{alias}' must already exist, exiting."
             )
-        org = connecting.Organizer(hby=hby)
+        org = Organizer(hby=hby)
 
         # Determine the remote identifier to use, start with the --remote argument, then fallback to the hostname
         root = args.remote

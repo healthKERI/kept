@@ -6,9 +6,8 @@ import pysodium
 from keri import kering, help, core
 from keri.core import coring, serdering, MtrDex
 from keri.core.counting import CtrDex_1_0
-from keri.db import dbing
 from keri.help import helping
-from keri.kering import ConfigurationError
+from keri.kering import ConfigurationError, Vrsn_1_0
 from keri.peer import exchanging
 
 from kept.db import basing
@@ -101,20 +100,24 @@ class CryptSigner:
 
             kwargs["delpre"] = self._hab.pre
             kwargs["estOnly"] = False
+            # keep delegates on the same KERI protocol version as the delegator
+            kwargs["version"] = self._hab.kever.version
+            kwargs["kind"] = self._hab.kever.serder.kind
 
             hab = self.hby.makeHab(name=alias, **kwargs)
             delegates.append(hab)
             anchors.append(dict(i=hab.pre, s="0", d=hab.pre))
             self.rt.dlgs.add(keys=(self._hab.pre,), val=hab.pre)
 
-        self._hab.interact(data=anchors)
+        self._hab.interact(data=anchors, version=self._hab.kever.version)
 
         for anchor in anchors:
-            seqner = coring.Seqner(sn=self._hab.kever.serder.sn)
-            couple = seqner.qb64b + self._hab.kever.serder.saidb
-            dgkey = dbing.dgKey(anchor["i"], anchor["d"])
-            self.hby.db.setAes(
-                dgkey, couple
+            number = coring.Number(
+                num=self._hab.kever.serder.sn, code=coring.NumDex.Huge
+            )
+            diger = coring.Diger(qb64b=self._hab.kever.serder.saidb)
+            self.hby.db.aess.pin(
+                keys=(anchor["i"], anchor["d"]), val=(number, diger)
             )  # authorizer event seal (delegator/issuer)
 
         return delegates
@@ -191,18 +194,20 @@ class CryptSigner:
 
         kwargs = dict()
         if said is not None:
-            kwargs["dig"] = said
+            kwargs["prior"] = said
 
-        exn, _ = exchanging.exchange(
+        # ESSR exns (with an encrypted attachment digest in 'a') are KERI 1.0 only
+        exn, _ = exchanging.specialExchange(
             route=path,  # The return_route of original message
             diger=diger,
             sender=hab.pre,
-            recipient=rkever.prefixer.qb64,  # Must sign receiver
-            date=helping.nowIso8601(),
+            receiver=rkever.prefixer.qb64,  # Must sign receiver
+            stamp=helping.nowIso8601(),
+            version=Vrsn_1_0,
             **kwargs,
         )
 
-        ims = hab.endorse(serder=exn, pipelined=False)
+        ims = hab.endorse(serder=exn, framed=True, gvrsn=Vrsn_1_0)
 
         size = len(raw)
         chunks = math.ceil(size / CHUNK_SIZE)
@@ -217,7 +222,7 @@ class CryptSigner:
             texter = coring.Matter(raw=raw[start:end], code=MtrDex.Bytes_L0)
             ims.extend(texter.qb64b)
 
-        hab.psr.parseOne(ims=bytes(ims))
+        hab.psr.parseOne(ims=bytes(ims), version=Vrsn_1_0)
 
         hab.db.essrs.rem(keys=(exn.said,))
         hab.db.epath.rem(keys=(exn.said,))

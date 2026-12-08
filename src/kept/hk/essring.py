@@ -140,7 +140,7 @@ class APIClient:
         """Read and parse response from ESSR/TCP"""
         # Create parser with shared buffer
         ims = bytearray()
-        parser = parsing.Parser(ims=ims, framed=True)
+        parser = parsing.Parser(ims=ims, framed=True, version=Vrsn_1_0)
 
         ack = AckHandler()
         fwd = ForwardHandler(hby=self.hby, hab=self.hab, parser=parser)
@@ -150,7 +150,7 @@ class APIClient:
         parser.exc = exc
 
         # Create the parser generator
-        parsator = parser.onceParsator(ims=ims, framed=True, exc=exc)
+        parsator = parser.onceParsator(ims=ims, framed=True, exc=exc, version=Vrsn_1_0)
 
         # Prime the generator (advance to first yield)
         try:
@@ -178,7 +178,9 @@ class APIClient:
                 except StopIteration:
                     # Parser finished this parse attempt
                     # Recreate and prime parser for next batch of messages
-                    parsator = parser.onceParsator(ims=ims, framed=True, exc=exc)
+                    parsator = parser.onceParsator(
+                        ims=ims, framed=True, exc=exc, version=Vrsn_1_0
+                    )
                     next(parsator)
 
             except Exception as e:
@@ -236,7 +238,7 @@ class APIClient:
             raw = b""
 
         headers["ESSR-SENDER"] = self.hab.pre
-        reqid = coring.randomNonce()
+        reqid = coring.Noncer().qb64
 
         pp = urlparse(path)
         path = pp.path
@@ -273,16 +275,17 @@ class APIClient:
         raw = pysodium.crypto_box_seal(cbor.dumps(payload), pubkey)
         diger = coring.Diger(ser=raw, code=coring.MtrDex.Blake3_256)
 
-        exn, _ = exchanging.exchange(
+        # ESSR exns (with an encrypted attachment digest in 'a') are KERI 1.0 only
+        exn, _ = exchanging.specialExchange(
             route="/essr/req",
             diger=diger,
             sender=self.hab.pre,
-            recipient=rkever.prefixer.qb64,  # Must sign receiver
-            date=helping.nowIso8601(),
+            receiver=rkever.prefixer.qb64,  # Must sign receiver
+            stamp=helping.nowIso8601(),
             version=Vrsn_1_0,
         )
 
-        ims = self.hab.endorse(serder=exn, pipelined=False)
+        ims = self.hab.endorse(serder=exn, framed=True, gvrsn=Vrsn_1_0)
 
         size = len(raw)
         chunks = math.ceil(size / CHUNK_SIZE)
@@ -297,15 +300,16 @@ class APIClient:
             texter = coring.Matter(raw=raw[start:end], code=coring.MtrDex.Bytes_L0)
             ims.extend(texter.qb64b)
 
-        fwd, atc = exchanging.exchange(
+        fwd, atc = exchanging.specialExchange(
             route="/fwd",
             modifiers=dict(),
-            payload=dict(src=exn.ked["i"], dest=exn.ked["rp"], ctx={}),
+            attributes=dict(src=exn.ked["i"], dest=exn.ked["rp"], ctx={}),
             embeds=dict(evt=ims),
             sender=self.hab.pre,
+            version=Vrsn_1_0,
         )
 
-        ims = self.hab.endorse(serder=fwd, last=False, pipelined=False)
+        ims = self.hab.endorse(serder=fwd, last=False, framed=True, gvrsn=Vrsn_1_0)
         ims.extend(atc)
         self.hab.db.epath.rem(keys=(fwd.said,))
 

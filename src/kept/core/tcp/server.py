@@ -4,6 +4,7 @@ from typing import Dict
 
 from keri.core import parsing
 from keri import help
+from keri.kering import Vrsn_1_0
 
 from kept.essr.server import Rack
 
@@ -35,7 +36,9 @@ class KERITCPHandler:
             # Create parser with connection stream
             rxbs = bytearray()
             wrapper = ExchangerWrapper(self.app.exc, self.app, writer)
-            parser = parsing.Parser(ims=rxbs, exc=wrapper, framed=True)
+            parser = parsing.Parser(
+                ims=rxbs, exc=wrapper, framed=True, version=Vrsn_1_0
+            )
             parsator = parser.onceParsator()
             # Prime the generator (advance to first yield)
             try:

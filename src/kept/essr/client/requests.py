@@ -182,7 +182,7 @@ def http(
     else:
         raw = b""
 
-    nonce = coring.randomNonce()
+    nonce = coring.Noncer().qb64
 
     method = method
 
