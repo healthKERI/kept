@@ -26,7 +26,7 @@ authors = [
 ]
 
 dependencies = [
-    "keri~=2.1.0-dev0",
+    "keri~=2.1.0.dev0",
     "multicommand>=1.0.0",
     'cbor>=1.0.0',
     'prometheus-client>=0.22.1',
