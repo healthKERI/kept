@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import click
 from kept.core.authentication import CryptSigner
 from kept.mcp.client.essr import essr_client
-from keri.app.cli.common import existing
+from keri.cli.common import existing
 from mcp.client.auth import OAuthClientProvider, TokenStorage
 from mcp.client.session import ClientSession
 from mcp.client.sse import sse_client

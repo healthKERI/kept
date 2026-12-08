@@ -3,6 +3,7 @@ from unittest.mock import Mock, AsyncMock, patch
 
 import pytest
 from httpx import URL
+from keri.kering import Vrsn_1_0
 
 from kept.core.authentication import CryptSigner
 from kept.essr.client.client import AsyncClient
@@ -380,7 +381,9 @@ class TestAsyncClient:
         )
 
         # Verify parser creation and onceParsator call
-        mock_parsing.Parser.assert_called_once_with(framed=True, exc=mock_exchanger)
+        mock_parsing.Parser.assert_called_once_with(
+            framed=True, exc=mock_exchanger, version=Vrsn_1_0
+        )
         mock_parser.onceParsator.assert_called_once()
 
         # Verify TCP client interactions

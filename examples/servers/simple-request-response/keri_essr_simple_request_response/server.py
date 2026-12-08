@@ -4,7 +4,7 @@ import click
 from kept.core.authentication import CryptSigner
 from kept.core.tcp.server import KERITCPServer
 from kept.essr.server import JSONResponse, Mount, PlainTextResponse, Rack, Request
-from keri.app.cli.common import existing
+from keri.cli.common import existing
 
 
 async def handle_mcp(scope, receive, send):

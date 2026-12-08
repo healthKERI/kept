@@ -10,6 +10,7 @@ import logging
 from httpx import Headers, QueryParams, URL
 
 from keri.core import parsing
+from keri.kering import Vrsn_1_0
 from keri.peer import exchanging
 
 from . import requests, Response
@@ -157,7 +158,7 @@ class AsyncClient:
             crypt_signer, self.return_route, response_received
         )
         exc = exchanging.Exchanger(hby=hby, handlers=[handler])
-        parser = parsing.Parser(framed=True, exc=exc)
+        parser = parsing.Parser(framed=True, exc=exc, version=Vrsn_1_0)
         ims = bytearray()
 
         parsator = parser.onceParsator(ims=ims, exc=exc)
@@ -378,7 +379,7 @@ class ESSRClient:
 
         handler = handlers.ESSRHandler(crypt_signer, self.return_route, None)
         exc = exchanging.Exchanger(hby=hby, handlers=[handler])
-        parser = parsing.Parser(framed=True, exc=exc)
+        parser = parsing.Parser(framed=True, exc=exc, version=Vrsn_1_0)
 
         ims = bytearray()
         while self._client.is_connected():

@@ -6,6 +6,7 @@ from enum import Enum
 from dataclasses import dataclass
 
 from keri.core import parsing
+from keri.kering import Vrsn_1_0
 from requests_toolbelt.multipart import decoder
 
 from .essring import APIClient
@@ -158,9 +159,9 @@ async def fetch_netmap(config, hby, hab):
                 kels_data = part.content
 
                 if aid not in hby.kevers:
-                    parsing.Parser(kvy=hby.kvy, rvy=hby.rvy, local=False).parse(
-                        ims=kels_data
-                    )
+                    parsing.Parser(
+                        kvy=hby.kvy, rvy=hby.rvy, local=False, version=Vrsn_1_0
+                    ).parse(ims=kels_data)
                     hby.kvy.processEscrows()
                     logger.info(f"Parsed CESR stream for {aid}")
 

@@ -2,6 +2,7 @@ from unittest.mock import Mock, patch, call
 
 import pytest
 from keri import kering
+from keri.core import coring
 from keri.kering import ConfigurationError
 
 from kept.core.authentication import (
@@ -25,7 +26,7 @@ class TestCryptSigner:
         hby.kevers = {}
         hby.db = Mock()
         hby.db.clonePreIter = Mock()
-        hby.db.setAes = Mock()
+        hby.db.aess = Mock()
         hby.habByName = Mock(return_value=None)
         hby.makeHab = Mock()
         return hby
@@ -122,16 +123,11 @@ class TestCryptSigner:
 
         mock_hby.makeHab.side_effect = mock_delegate_habs
 
-        # Mock seqner and couple for anchoring
-        with patch("keri.core.coring.Seqner") as mock_seqner_class:
-            mock_seqner = Mock()
-            mock_seqner.qb64b = b"seq_bytes"
-            mock_seqner_class.return_value = mock_seqner
-
-            with patch("keri.db.dbing.dgKey", return_value="dgkey"):
-                delegates = crypt_signer.make(
-                    count=3, algo="randy", icount=2, isith="2"
-                )
+        # Mock number and diger for the authorizer event seal
+        with patch("keri.core.coring.Number") as mock_number_class, patch(
+            "keri.core.coring.Diger"
+        ) as mock_diger_class:
+            delegates = crypt_signer.make(count=3, algo="randy", icount=2, isith="2")
 
         assert len(delegates) == 3
         assert delegates == mock_delegate_habs
@@ -150,6 +146,8 @@ class TestCryptSigner:
                     nsith=1,
                     delpre=mock_hab.pre,
                     estOnly=False,
+                    version=mock_hab.kever.version,
+                    kind=mock_hab.kever.serder.kind,
                 )
             )
         mock_hby.makeHab.assert_has_calls(expected_calls)
@@ -160,7 +158,20 @@ class TestCryptSigner:
             expected_anchors.append(
                 {"i": f"delegate_{i}_pre", "s": "0", "d": f"delegate_{i}_pre"}
             )
-        mock_hab.interact.assert_called_once_with(data=expected_anchors)
+        mock_hab.interact.assert_called_once_with(
+            data=expected_anchors, version=mock_hab.kever.version
+        )
+
+        # Verify authorizer event seals stored for each delegate
+        mock_number_class.assert_called_with(
+            num=mock_hab.kever.serder.sn, code=coring.NumDex.Huge
+        )
+        mock_diger_class.assert_called_with(qb64b=mock_hab.kever.serder.saidb)
+        for i in range(3):
+            mock_hby.db.aess.pin.assert_any_call(
+                keys=(f"delegate_{i}_pre", f"delegate_{i}_pre"),
+                val=(mock_number_class.return_value, mock_diger_class.return_value),
+            )
 
         # Verify delegates added to route table
         for i in range(3):
@@ -177,19 +188,14 @@ class TestCryptSigner:
         mock_delegate_hab.pre = "delegate_pre"
         mock_hby.makeHab.return_value = mock_delegate_hab
 
-        with patch("keri.core.coring.Seqner") as mock_seqner_class:
-            mock_seqner = Mock()
-            mock_seqner.qb64b = b"seq_bytes"
-            mock_seqner_class.return_value = mock_seqner
-
-            with patch("keri.db.dbing.dgKey", return_value="dgkey"):
-                delegates = crypt_signer.make(
-                    count=1,
-                    algo="salty",
-                    salt="123456789012345678901234",
-                    icount=1,
-                    isith="1",
-                )
+        with patch("keri.core.coring.Number"), patch("keri.core.coring.Diger"):
+            delegates = crypt_signer.make(
+                count=1,
+                algo="salty",
+                salt="123456789012345678901234",
+                icount=1,
+                isith="1",
+            )
 
         assert len(delegates) == 1
         mock_hby.makeHab.assert_called_once_with(
@@ -202,6 +208,8 @@ class TestCryptSigner:
             nsith=1,
             delpre=mock_hab.pre,
             estOnly=False,
+            version=mock_hab.kever.version,
+            kind=mock_hab.kever.serder.kind,
         )
 
     def test_make_salty_invalid_salt(self, crypt_signer):
@@ -369,7 +377,7 @@ class TestCryptSigner:
     @patch("pysodium.crypto_box_seal")
     @patch("cbor.dumps")
     @patch("keri.core.coring.Diger")
-    @patch("keri.peer.exchanging.exchange")
+    @patch("keri.peer.exchanging.specialExchange")
     @patch("keri.help.helping.nowIso8601")
     @patch("keri.core.Counter")
     @patch("keri.core.coring.Matter")
@@ -454,9 +462,18 @@ class TestCryptSigner:
             route=path,
             diger=mock_diger_instance,
             sender="hab_pre",
-            recipient="kever_pre",
-            date="2023-01-01T00:00:00Z",
-            dig=said,
+            receiver="kever_pre",
+            stamp="2023-01-01T00:00:00Z",
+            version=kering.Vrsn_1_0,
+            prior=said,
+        )
+
+        # Verify endorsement uses 1.0 attachment codes with no attachment group
+        mock_hab_instance.endorse.assert_called_once_with(
+            serder=mock_exn, framed=True, gvrsn=kering.Vrsn_1_0
+        )
+        mock_hab_instance.psr.parseOne.assert_called_once_with(
+            ims=bytes(result), version=kering.Vrsn_1_0
         )
 
         # Verify result is bytes

@@ -19,14 +19,14 @@ name = "kept"
 version = "0.0.1"
 description = "KERI/ESSR Protected TCP."
 readme = "README.md"
-requires-python = ">=3.12.9"
+requires-python = "!=3.14.0"
 authors = [
     {name = "Phil Feairheller", email = "phil@healthKERI.com"},
     {name = "Ari Argoud", email = "ari@healthKERI.com"}
 ]
 
 dependencies = [
-    "keri~=1.3.4",
+    "keri~=2.1.0-dev0",
     "multicommand>=1.0.0",
     'cbor>=1.0.0',
     'prometheus-client>=0.22.1',

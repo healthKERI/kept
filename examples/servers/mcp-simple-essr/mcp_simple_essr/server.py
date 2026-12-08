@@ -11,7 +11,7 @@ from kept.core.tcp.server import KERITCPServer
 from kept.essr.server import Mount, Rack
 from kept.essr.server.types import Receive, Scope, Send
 from kept.mcp.server.essr_manager import ESSRSessionManager
-from keri.app.cli.common import existing
+from keri.cli.common import existing
 from mcp.server.lowlevel import Server
 
 logger = logging.getLogger(__name__)
